@@ -1,6 +1,7 @@
-import { useState } from 'react'
-import { CheckCircle2, CircleAlert } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { CheckCircle2, CircleAlert, Search } from 'lucide-react'
 import { Card } from '@/components/ui/Card'
+import { Input } from '@/components/ui/Input'
 import { EmptyState } from '@/components/feedback/EmptyState'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { isAppError } from '@/lib/api/api-error'
@@ -15,13 +16,34 @@ function ekiciAdi(row: YarimFormUyarisiKayit): string {
   return [row.ekiciAd, row.ekiciSoyad].filter(Boolean).join(' ').trim() || '—'
 }
 
+function matchesSearch(row: YarimFormUyarisiKayit, query: string): boolean {
+  const haystack = [
+    row.kullaniciAdi,
+    row.ekiciAd,
+    row.ekiciSoyad,
+    ekiciAdi(row),
+    row.anketAdi,
+    row.mintikaAdi,
+    ...row.eksikSorular,
+  ]
+    .join(' ')
+    .toLocaleLowerCase('tr-TR')
+  return haystack.includes(query)
+}
+
 export function AdminStalePartialsCard() {
   const [showAll, setShowAll] = useState(false)
+  const [search, setSearch] = useState('')
   const uyarisiQuery = useYarimFormUyarisi()
   const rows = uyarisiQuery.data?.kayitlar ?? []
   const staleCount = uyarisiQuery.data?.adet ?? 0
-  const hasMore = rows.length > LIST_LIMIT
-  const visibleRows = showAll || !hasMore ? rows : rows.slice(0, LIST_LIMIT)
+  const searchQuery = search.trim().toLocaleLowerCase('tr-TR')
+  const filteredRows = useMemo(
+    () => (searchQuery ? rows.filter((row) => matchesSearch(row, searchQuery)) : rows),
+    [rows, searchQuery],
+  )
+  const hasMore = filteredRows.length > LIST_LIMIT
+  const visibleRows = showAll || !hasMore ? filteredRows : filteredRows.slice(0, LIST_LIMIT)
   const missingMintika =
     uyarisiQuery.isError && isAppError(uyarisiQuery.error) && uyarisiQuery.error.status === 400
 
@@ -61,9 +83,20 @@ export function AdminStalePartialsCard() {
             </p>
           </div>
 
-          {hasMore ? (
-            <div className="flex justify-end">
-              <label className="flex items-center gap-2 text-xs text-muted">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="relative min-w-0 w-full sm:max-w-md">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+              <Input
+                type="search"
+                className="!h-10 pl-9"
+                placeholder="Kullanıcı, ekici, anket veya mıntıka ara"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                aria-label="Yarım form ara"
+              />
+            </div>
+            {hasMore ? (
+              <label className="flex shrink-0 items-center gap-2 text-xs text-muted">
                 Göster
                 <select
                   className="rounded-md border border-orange-200 bg-white px-2 py-1 text-sm text-foreground"
@@ -71,12 +104,17 @@ export function AdminStalePartialsCard() {
                   onChange={(event) => setShowAll(event.target.value === 'all')}
                 >
                   <option value="10">İlk 10</option>
-                  <option value="all">Tümü ({rows.length.toLocaleString('tr-TR')})</option>
+                  <option value="all">Tümü ({filteredRows.length.toLocaleString('tr-TR')})</option>
                 </select>
               </label>
-            </div>
+            ) : null}
+          </div>
+
+          {filteredRows.length === 0 ? (
+            <p className="text-sm text-muted">Aramanızla eşleşen kayıt yok.</p>
           ) : null}
 
+          {filteredRows.length > 0 ? (
           <div
             className={`-mx-5 overflow-x-auto border-t border-orange-100 ${
               showAll && hasMore ? 'max-h-[28rem] overflow-y-auto' : ''
@@ -122,6 +160,7 @@ export function AdminStalePartialsCard() {
               </tbody>
             </table>
           </div>
+          ) : null}
         </div>
       ) : (
         <EmptyState
