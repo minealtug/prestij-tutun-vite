@@ -3,6 +3,14 @@ import { queryKeys } from '@/lib/query/query-keys'
 import { anketYanitApi } from '../api/anket-yanit-api'
 import type { AnketYanitCevapRequest, AnketYanitOturumParams } from '../types/anket-yanit.types'
 import { buildAnketYanitCevapBatchRequest } from '../utils/build-anket-yanit-cevap-batch'
+import { isSurveyFillYear } from '../utils/survey-fill-navigation'
+
+const OWN_SURVEY_YEAR_REQUIRED_MESSAGE = 'Guncellenecek yil belirtilmelidir.'
+
+export interface OwnAnketYanitCevapInput {
+  payloads: AnketYanitCevapRequest[]
+  yil: number
+}
 
 export function useAnketSablonlar(baslikId: number | null) {
   return useQuery({
@@ -13,9 +21,18 @@ export function useAnketSablonlar(baslikId: number | null) {
 }
 
 export function useAnketYanitOturum(params: AnketYanitOturumParams | null) {
+  const oturumKeyParams = params
+    ? {
+        baslikId: params.baslikId,
+        sablonId: params.sablonId,
+        ekiciId: params.ekiciId,
+        ...(isSurveyFillYear(params.yil) ? { yil: params.yil } : {}),
+      }
+    : null
+
   return useQuery({
-    queryKey: params
-      ? queryKeys.surveyFill.oturum(params)
+    queryKey: oturumKeyParams
+      ? queryKeys.surveyFill.oturum(oturumKeyParams)
       : ['survey-fill', 'oturum', 'idle'],
     queryFn: () => anketYanitApi.getOturum(params!),
     enabled:
@@ -65,8 +82,15 @@ export function useSubmitOwnAnketYanitCevaplar() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: async (payloads: AnketYanitCevapRequest[]) => {
-      const batchRequest = buildAnketYanitCevapBatchRequest(payloads)
+    mutationFn: async ({ payloads, yil }: OwnAnketYanitCevapInput) => {
+      const batchRequest = buildAnketYanitCevapBatchRequest(payloads, { yil })
+      if (!isSurveyFillYear(batchRequest.yil)) {
+        throw {
+          status: 400,
+          message: OWN_SURVEY_YEAR_REQUIRED_MESSAGE,
+          isNetworkError: false,
+        }
+      }
       return anketYanitApi.submitOwnCevap(batchRequest)
     },
     onSuccess: () => invalidateAfterCevapSave(queryClient),

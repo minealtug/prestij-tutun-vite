@@ -46,6 +46,7 @@ export function SurveyFillPage() {
     const nextParams: Record<string, string> = { baslikId: String(parsed.baslikId) }
     if (parsed.duzenle) nextParams.duzenle = '1'
     if (parsed.kendiCevap) nextParams.kendi = '1'
+    if (parsed.kendiCevap && parsed.yil != null) nextParams.yil = String(parsed.yil)
     setSearchParams(nextParams, { replace: true })
   }, [searchParams, setSearchParams])
 
@@ -55,6 +56,8 @@ export function SurveyFillPage() {
     const nextParams: Record<string, string> = { baslikId: String(selectedBaslikId) }
     if (searchParams.get('duzenle') === '1') nextParams.duzenle = '1'
     if (searchParams.get('kendi') === '1') nextParams.kendi = '1'
+    const yilParam = searchParams.get('yil')
+    if (searchParams.get('kendi') === '1' && yilParam) nextParams.yil = yilParam
     setSearchParams(nextParams, { replace: true })
   }, [searchParams, selectedBaslikId, setSearchParams])
 
@@ -174,6 +177,7 @@ export function SurveyFillPage() {
             initialGeoFilters={activeDeepLink}
             allowCompletedEdit={editingAnsweredSurvey}
             useOwnCevapEndpoint={editingOwnSurvey}
+            editYear={editingOwnSurvey ? (activeDeepLink?.yil ?? null) : null}
             canSubmit={(editingAnsweredSurvey || canEdit) && selectedSablonId > 0}
             onRefreshSablonlar={() => void sablonlarQuery.refetch()}
           />

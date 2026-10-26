@@ -61,6 +61,10 @@ export interface AnketYanitOturumDto {
   yanitlanmayanSoruSayisi?: number
   toplamGorunurSoruSayisi?: number
   tamamlanabilir: boolean
+  /** Sunucunun seçtiği anket yılı. Yeni doldurmada istemci yılı hesaplamaz. */
+  anketYili?: number | null
+  /** Bu yılda kayıtlı cevap var mı. false ise form boş açılır. */
+  yilIcindeCevapVar?: boolean
   sorular: AnketYanitSoruDto[]
 }
 
@@ -68,6 +72,11 @@ export interface AnketYanitOturumParams {
   baslikId: number
   sablonId: number
   ekiciId: string
+  /**
+   * Yalnız Cevapladığım Anketler (`kendi=1`) düzenlemesinde gönderilir.
+   * Yeni doldurmada yıl query’ye yazılmaz; sunucu bugünün yılını seçer.
+   */
+  yil?: number
 }
 
 export interface AnketYanitCevapRequest {
@@ -90,6 +99,11 @@ export interface AnketYanitCevapBatchRequest {
   sablonId: number
   ekiciId: string
   mintikaId: number
+  /**
+   * Yalnız `POST /api/AnketYanit/cevap/kendi` gövdesinde.
+   * `cevap` ve `cevap/batch` yılı istemciden almaz.
+   */
+  yil?: number
   cevaplar: AnketYanitCevapBatchItem[]
 }
 
@@ -107,6 +121,7 @@ export interface AnketYanitCevapBatchItem {
 export interface AnketYanitCevapBatchResponse {
   savedCount: number
   tamamlanabilir?: unknown
+  anketYili?: number
 }
 
 /** Soru alanı bileşenlerinde kullanılan ortak görünüm modeli. */

@@ -1,10 +1,12 @@
 import { normalizeBagliKosulTipi } from '@/features/questions/utils/bagli-kosul-tipi'
 import type {
   AnketSablonDto,
+  AnketYanitCevapBatchResponse,
   AnketYanitKayitliCevap,
   AnketYanitOturumDto,
   AnketYanitSoruDto,
 } from '../types/anket-yanit.types'
+import { isSurveyFillYear } from './survey-fill-navigation'
 import { parseBagliKosullar } from './bagli-kosullar'
 import { mapAltSeceneklerFromApi } from './normalize-alt-secenek-api'
 
@@ -29,6 +31,31 @@ function readTamamlanabilir(raw: unknown): boolean {
   if (typeof raw === 'boolean') return raw
   const row = asRecord(raw)
   return Boolean(pick(row, 'tamamlanabilir', 'Tamamlanabilir', 'value', 'Value'))
+}
+
+function readSurveyYear(raw: unknown): number | null {
+  if (typeof raw === 'boolean' || raw == null) return null
+  if (typeof raw === 'string' && !raw.trim()) return null
+  const value = typeof raw === 'number' ? raw : Number(raw)
+  return isSurveyFillYear(value) ? value : null
+}
+
+function readOptionalBoolean(raw: unknown): boolean | undefined {
+  if (typeof raw === 'boolean') return raw
+  if (typeof raw === 'string') {
+    const normalized = raw.trim().toLocaleLowerCase('tr-TR')
+    if (normalized === 'true') return true
+    if (normalized === 'false') return false
+  }
+  return undefined
+}
+
+function readSurveyYearFromRow(row: Record<string, unknown>): number | null {
+  return readSurveyYear(pick(row, 'anketYili', 'AnketYili'))
+}
+
+function readYilIcindeCevapVar(row: Record<string, unknown>): boolean | undefined {
+  return readOptionalBoolean(pick(row, 'yilIcindeCevapVar', 'YilIcindeCevapVar'))
 }
 
 function readOptionalPositiveId(raw: unknown): number | null {
@@ -457,6 +484,10 @@ export function mapAnketYanitOturumFromApi(
       ? yanitlanmayanSoruSayisi === 0
       : tamamlanabilirFromApi
 
+  const anketYili = readSurveyYearFromRow(row) ?? readSurveyYearFromRow(tamamlanabilirRow)
+  const yilIcindeCevapVar =
+    readYilIcindeCevapVar(row) ?? readYilIcindeCevapVar(tamamlanabilirRow)
+
   return {
     ekiciId: ekiciRaw != null ? String(ekiciRaw) : null,
     mintikaId,
@@ -467,6 +498,20 @@ export function mapAnketYanitOturumFromApi(
     yanitlanmayanSoruSayisi: yanitlanmayanSoruSayisi ?? undefined,
     toplamGorunurSoruSayisi: resolvedToplam ?? undefined,
     tamamlanabilir,
+    anketYili,
+    yilIcindeCevapVar,
     sorular: sortSorular(sorular),
+  }
+}
+
+export function mapAnketYanitCevapBatchResponse(raw: unknown): AnketYanitCevapBatchResponse {
+  const row = asRecord(raw)
+  const savedCount = readNumber(pick(row, 'savedCount', 'SavedCount')) ?? 0
+  const anketYili = readSurveyYearFromRow(row)
+
+  return {
+    savedCount,
+    tamamlanabilir: pick(row, 'tamamlanabilir', 'Tamamlanabilir'),
+    ...(anketYili != null ? { anketYili } : {}),
   }
 }

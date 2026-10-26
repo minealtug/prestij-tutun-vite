@@ -12,8 +12,10 @@ import type {
 import { mapAltSeceneklerFromApi } from '../utils/normalize-alt-secenek-api'
 import {
   mapAnketSablonlarFromApi,
+  mapAnketYanitCevapBatchResponse,
   mapAnketYanitOturumFromApi,
 } from '../utils/normalize-anket-yanit-api'
+import { isSurveyFillYear } from '../utils/survey-fill-navigation'
 
 async function tryFetchAltSecenekler(
   path: string,
@@ -59,10 +61,13 @@ export const anketYanitApi = {
   },
 
   getOturum: async (params: AnketYanitOturumParams): Promise<AnketYanitOturumDto> => {
-    const query = {
+    const query: Record<string, unknown> = {
       baslikId: params.baslikId,
       sablonId: params.sablonId,
       ekiciId: params.ekiciId,
+    }
+    if (isSurveyFillYear(params.yil)) {
+      query.yil = params.yil
     }
 
     const [raw, tamamlanabilirRaw] = await Promise.all([
@@ -96,9 +101,11 @@ export const anketYanitApi = {
   submitCevapBatch: (payload: AnketYanitCevapBatchRequest) =>
     apiClient.post<AnketYanitCevapBatchResponse>('/api/AnketYanit/cevap/batch', payload),
 
-  /** Cevapladığım Anketler’den kendi kaydını düzenleme. */
-  submitOwnCevap: (payload: AnketYanitCevapBatchRequest) =>
-    apiClient.post<AnketYanitCevapBatchResponse>('/api/AnketYanit/cevap/kendi', payload),
+  /** Cevapladığım Anketler’den kendi kaydını düzenleme. Yeni yıl açmaz. */
+  submitOwnCevap: async (payload: AnketYanitCevapBatchRequest) => {
+    const raw = await apiClient.post<unknown>('/api/AnketYanit/cevap/kendi', payload)
+    return mapAnketYanitCevapBatchResponse(raw)
+  },
 
   getAltSecenekler: async (secenekGrupId: number): Promise<AltSecenekOptionDto[]> => {
     const queryCandidates = [

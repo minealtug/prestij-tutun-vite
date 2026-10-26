@@ -74,8 +74,12 @@ export const queryKeys = {
     ekiciler: (params?: object) =>
       ['survey-fill', 'ekiciler', JSON.stringify(params ?? {})] as const,
     sablonlar: (baslikId: number) => ['survey-fill', 'sablonlar', baslikId] as const,
-    oturum: (params: { baslikId: number; sablonId: number; ekiciId: string }) =>
-      ['survey-fill', 'oturum', params] as const,
+    oturum: (params: {
+      baslikId: number
+      sablonId: number
+      ekiciId: string
+      yil?: number
+    }) => ['survey-fill', 'oturum', params] as const,
     altSecenekler: (secenekGrupId: number) =>
       ['survey-fill', 'alt-secenekler', secenekGrupId] as const,
   },

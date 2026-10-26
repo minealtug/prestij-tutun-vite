@@ -9,6 +9,25 @@ export interface SurveyFillDeepLinkParams extends CografiFiltreQueryParams {
   duzenle?: boolean
   /** Cevapladığım Anketler’den kendi cevabını düzenleme */
   kendiCevap?: boolean
+  /** Düzenlenen anketin takvim yılı (`?yil=2025`). Yeni doldurma linkinde yoktur. */
+  yil?: number
+}
+
+export function isSurveyFillYear(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1900 && value <= 9999
+}
+
+/** `sonIslemTarihi` değerindeki takvim yılı. Okunamazsa null. */
+export function readSonIslemCalendarYear(value: string | null | undefined): number | null {
+  if (!value?.trim()) return null
+  const match = /^(\d{4})-(\d{2})-(\d{2})(?:[T\s]|$)/.exec(value.trim())
+  if (!match) return null
+
+  const year = Number(match[1])
+  const month = Number(match[2])
+  const day = Number(match[3])
+  if (!isSurveyFillYear(year) || month < 1 || month > 12 || day < 1 || day > 31) return null
+  return year
 }
 
 function parsePositiveIntParam(value: string | null): number | undefined {
@@ -45,6 +64,9 @@ export function buildSurveyFillDeepLink(params: SurveyFillDeepLinkParams): strin
   if (params.kendiCevap) {
     search.set('kendi', '1')
   }
+  if (isSurveyFillYear(params.yil)) {
+    search.set('yil', String(params.yil))
+  }
   return `/anket-doldurma?${search.toString()}`
 }
 
@@ -66,7 +88,14 @@ export function parseSurveyFillDeepLink(
     koyId: parsePositiveIntParam(searchParams.get('koyId')),
     duzenle: searchParams.get('duzenle') === '1',
     kendiCevap: searchParams.get('kendi') === '1',
+    yil: parseSurveyYearParam(searchParams.get('yil')),
   }
+}
+
+function parseSurveyYearParam(value: string | null): number | undefined {
+  if (!value?.trim()) return undefined
+  const parsed = Number(value)
+  return isSurveyFillYear(parsed) ? parsed : undefined
 }
 
 export function buildSurveyFillLinkFromEkici(params: {

@@ -70,7 +70,35 @@ import {
 } from '../utils/kontrat-sahibi-autofill'
 import { SurveyFillOptionalConfirmModal } from './SurveyFillOptionalConfirmModal'
 import { SurveyFillSuccessModal } from './SurveyFillSuccessModal'
-import type { SurveyFillDeepLinkParams } from '../utils/survey-fill-navigation'
+import type { AnketYanitOturumDto, AnketYanitSoruDto } from '../types/anket-yanit.types'
+import {
+  isSurveyFillYear,
+  type SurveyFillDeepLinkParams,
+} from '../utils/survey-fill-navigation'
+
+const OWN_SURVEY_YEAR_REQUIRED_MESSAGE = 'Guncellenecek yil belirtilmelidir.'
+
+function clearPersistedSurveyAnswers(soru: AnketYanitSoruDto): AnketYanitSoruDto {
+  return {
+    ...soru,
+    yanitlandi: false,
+    cevapText: null,
+    cevapAltSecenekId: null,
+    cevapAltSecenekIds: [],
+    ekiciId: null,
+    ustSoruCevaplari: [],
+  }
+}
+
+function oturumForThisYear(oturum: AnketYanitOturumDto): AnketYanitOturumDto {
+  if (oturum.yilIcindeCevapVar !== false) return oturum
+  return {
+    ...oturum,
+    tamamlanabilir: false,
+    yanitlananSoruSayisi: 0,
+    sorular: oturum.sorular.map(clearPersistedSurveyAnswers),
+  }
+}
 
 interface SurveyFillFormProps {
   baslikId: number
@@ -86,6 +114,8 @@ interface SurveyFillFormProps {
   allowCompletedEdit?: boolean
   /** Cevapladığım Anketler düzenlemesi: /api/AnketYanit/cevap/kendi */
   useOwnCevapEndpoint?: boolean
+  /** Deep link yılı. Yalnız kendi=1 oturum ve kayıt isteğine yazılır. */
+  editYear?: number | null
   onRefreshSablonlar?: () => void
 }
 
@@ -99,22 +129,44 @@ export function SurveyFillForm({
   canSubmit = true,
   allowCompletedEdit = false,
   useOwnCevapEndpoint = false,
+  editYear = null,
   onRefreshSablonlar,
 }: SurveyFillFormProps) {
   const [sessionEkiciId, setSessionEkiciId] = useState<string | null>(null)
   const [successModalOpen, setSuccessModalOpen] = useState(false)
   const [successModalVariant, setSuccessModalVariant] = useState<'full' | 'draft'>('full')
   const [lastSavedCount, setLastSavedCount] = useState(0)
-
-  const oturumQuery = useAnketYanitOturum(
-    sessionEkiciId
-      ? { baslikId, sablonId, ekiciId: sessionEkiciId }
-      : null,
+  const [ownSurveyYear, setOwnSurveyYear] = useState<number | null>(() =>
+    useOwnCevapEndpoint && isSurveyFillYear(editYear) ? editYear : null,
   )
+
+  useEffect(() => {
+    setOwnSurveyYear(useOwnCevapEndpoint && isSurveyFillYear(editYear) ? editYear : null)
+  }, [useOwnCevapEndpoint, editYear, baslikId, sablonId, initialEkiciId])
+
+  const ownSurveyYearMissing = useOwnCevapEndpoint && !isSurveyFillYear(ownSurveyYear)
+  const oturumParams = useMemo(() => {
+    if (!sessionEkiciId || sablonId <= 0 || ownSurveyYearMissing) return null
+    if (useOwnCevapEndpoint && isSurveyFillYear(ownSurveyYear)) {
+      return { baslikId, sablonId, ekiciId: sessionEkiciId, yil: ownSurveyYear }
+    }
+    return { baslikId, sablonId, ekiciId: sessionEkiciId }
+  }, [
+    baslikId,
+    ownSurveyYear,
+    ownSurveyYearMissing,
+    sablonId,
+    sessionEkiciId,
+    useOwnCevapEndpoint,
+  ])
+
+  const oturumQuery = useAnketYanitOturum(oturumParams)
   const effectiveBaslikId = baslikId
   const submitCevapBatch = useSubmitAnketYanitCevapBatch()
   const submitOwnCevaplar = useSubmitOwnAnketYanitCevaplar()
-  const submitMutation = useOwnCevapEndpoint ? submitOwnCevaplar : submitCevapBatch
+  const savePending = useOwnCevapEndpoint
+    ? submitOwnCevaplar.isPending
+    : submitCevapBatch.isPending
   const answerInputTypesQuery = useAnswerInputTypes()
   const questionDefinitionsQuery = useQuestions(
     effectiveBaslikId > 0 ? effectiveBaslikId : undefined,
@@ -203,18 +255,35 @@ export function SurveyFillForm({
     [questionDefinitionsQuery.data],
   )
 
-  const allOturumQuestions = useMemo(
-    () => sortOturumQuestionsForFill(getAllOturumQuestions(oturumQuery.data)),
+  const fillOturum = useMemo(
+    () => (oturumQuery.data ? oturumForThisYear(oturumQuery.data) : undefined),
     [oturumQuery.data],
   )
 
+  const allOturumQuestions = useMemo(
+    () => sortOturumQuestionsForFill(getAllOturumQuestions(fillOturum)),
+    [fillOturum],
+  )
+
   const sourceQuestions = useMemo(() => {
-    if (sessionEkiciId && oturumQuery.data) {
+    if (ownSurveyYearMissing) return []
+    if (useOwnCevapEndpoint) {
+      if (!sessionEkiciId || !fillOturum) return []
+      return getDisplayFillQuestions(allOturumQuestions)
+    }
+    if (sessionEkiciId && fillOturum) {
       const sessionQuestions = getDisplayFillQuestions(allOturumQuestions)
       if (sessionQuestions.length > 0) return sessionQuestions
     }
     return templateQuestions
-  }, [sessionEkiciId, oturumQuery.data, allOturumQuestions, templateQuestions])
+  }, [
+    ownSurveyYearMissing,
+    useOwnCevapEndpoint,
+    sessionEkiciId,
+    fillOturum,
+    allOturumQuestions,
+    templateQuestions,
+  ])
 
   const enrichedQuestions = useMemo(
     () =>
@@ -337,10 +406,14 @@ export function SurveyFillForm({
 
   const isSelectedEkiciSurveyCompleted = useMemo(
     () =>
-      Boolean(sessionEkiciId && oturumQuery.data && !oturumQuery.isLoading) &&
-      isAnketTamamlandiForEkici(oturumQuery.data),
-    [sessionEkiciId, oturumQuery.data, oturumQuery.isLoading],
+      Boolean(sessionEkiciId && fillOturum && !oturumQuery.isLoading) &&
+      isAnketTamamlandiForEkici(fillOturum),
+    [sessionEkiciId, fillOturum, oturumQuery.isLoading],
   )
+  const displayedSurveyYear = isSurveyFillYear(oturumQuery.data?.anketYili)
+    ? oturumQuery.data.anketYili
+    : null
+  const surveyYearLabel = displayedSurveyYear != null ? `${displayedSurveyYear} anketi` : null
   const surveyEditLocked = isSelectedEkiciSurveyCompleted && !allowCompletedEdit
 
   const mintikaId = useMemo(
@@ -365,7 +438,7 @@ export function SurveyFillForm({
     questionDefinitionsQuery.isLoading ||
     Boolean(sessionEkiciId && oturumQuery.isLoading)
   const showTamamlanabilir =
-    Boolean(oturumQuery.data?.tamamlanabilir) &&
+    Boolean(fillOturum?.tamamlanabilir) &&
     visibleQuestions.length > 0 &&
     !isSelectedEkiciSurveyCompleted
 
@@ -501,8 +574,8 @@ export function SurveyFillForm({
 
   useEffect(() => {
     if (sessionEkiciId) {
-      if (!oturumQuery.data) return
-      const questions = sortOturumQuestionsForFill(getAllOturumQuestions(oturumQuery.data))
+      if (!fillOturum) return
+      const questions = sortOturumQuestionsForFill(getAllOturumQuestions(fillOturum))
       if (questions.length === 0) return
 
       const nextAnswers = buildInitialAnswersMap(questions, sessionEkiciId, answerTypeLookup)
@@ -537,7 +610,7 @@ export function SurveyFillForm({
   }, [
     oturumQuery.dataUpdatedAt,
     sessionEkiciId,
-    oturumQuery.data,
+    fillOturum,
     answerTypeLookup,
     templateQuestions,
   ])
@@ -739,6 +812,11 @@ export function SurveyFillForm({
     mode: 'full' | 'draft',
     options?: { skipOptionalConfirm?: boolean },
   ) => {
+    if (ownSurveyYearMissing || (useOwnCevapEndpoint && !isSurveyFillYear(ownSurveyYear))) {
+      setSubmitError(OWN_SURVEY_YEAR_REQUIRED_MESSAGE)
+      return
+    }
+
     if (!canSubmit || !sessionEkiciId) {
       setSubmitError('Cevapları kaydetmek için önce ekici seçin.')
       return
@@ -843,15 +921,40 @@ export function SurveyFillForm({
     )
 
     const savedCount = questionsToSubmit.length
+    const screenYear = isSurveyFillYear(oturumQuery.data?.anketYili)
+      ? oturumQuery.data.anketYili
+      : ownSurveyYear
 
-    submitMutation.mutate(payloads, {
-      onSuccess: () => {
-        setLastSavedCount(savedCount)
-        setInitialAnswers({ ...answers })
-        setSuccessModalVariant(mode)
-        setSuccessModalOpen(true)
-      },
-      onError: (error) => setSubmitError(getErrorMessage(error)),
+    const onSaved = (response?: { anketYili?: number }) => {
+      if (
+        useOwnCevapEndpoint &&
+        isSurveyFillYear(response?.anketYili) &&
+        response.anketYili !== screenYear
+      ) {
+        setOwnSurveyYear(response.anketYili)
+      }
+      setLastSavedCount(savedCount)
+      setInitialAnswers({ ...answers })
+      setSuccessModalVariant(mode)
+      setSuccessModalOpen(true)
+    }
+    const onSaveError = (error: unknown) => setSubmitError(getErrorMessage(error))
+
+    if (useOwnCevapEndpoint) {
+      if (!isSurveyFillYear(ownSurveyYear)) {
+        setSubmitError(OWN_SURVEY_YEAR_REQUIRED_MESSAGE)
+        return
+      }
+      submitOwnCevaplar.mutate(
+        { payloads, yil: ownSurveyYear },
+        { onSuccess: onSaved, onError: onSaveError },
+      )
+      return
+    }
+
+    submitCevapBatch.mutate(payloads, {
+      onSuccess: () => onSaved(),
+      onError: onSaveError,
     })
   }
 
@@ -879,6 +982,16 @@ export function SurveyFillForm({
       )
     }
 
+    if (ownSurveyYearMissing) {
+      return (
+        <EmptyState
+          compact
+          title="Anket yılı belirtilmedi"
+          description={OWN_SURVEY_YEAR_REQUIRED_MESSAGE}
+        />
+      )
+    }
+
     if (questionDefinitionsQuery.isError) {
       return (
         <ErrorState
@@ -891,7 +1004,7 @@ export function SurveyFillForm({
     }
 
     if (sessionEkiciId && oturumQuery.isError) {
-      if (isAnketCevapNotFoundError(oturumQuery.error)) {
+      if (!useOwnCevapEndpoint && isAnketCevapNotFoundError(oturumQuery.error)) {
         if (templateQuestions.length > 0) {
           return renderQuestionFields()
         }
@@ -926,7 +1039,7 @@ export function SurveyFillForm({
     }
 
     if (visibleQuestions.length === 0) {
-      if (sessionEkiciId && oturumQuery.data?.tamamlanabilir) {
+      if (sessionEkiciId && fillOturum?.tamamlanabilir) {
         return (
           <EmptyState
             compact
@@ -1053,7 +1166,19 @@ export function SurveyFillForm({
                         : 'Eşleşen ekici bulunamadı'
                 }
               />
+              {surveyYearLabel && (
+                <p className="text-sm font-semibold text-primary-800">{surveyYearLabel}</p>
+              )}
             </div>
+          )}
+
+          {ownSurveyYearMissing && sessionEkiciId && (
+            <p
+              className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+              role="alert"
+            >
+              {OWN_SURVEY_YEAR_REQUIRED_MESSAGE}
+            </p>
           )}
 
           {isSelectedEkiciPassive && selectedEkici && (
@@ -1098,6 +1223,9 @@ export function SurveyFillForm({
                 <p className="truncate text-base font-semibold text-foreground">
                   {selectedEkiciName}
                 </p>
+                {surveyYearLabel && (
+                  <p className="text-sm font-medium text-primary-800">{surveyYearLabel}</p>
+                )}
               </div>
             </div>
           </div>
@@ -1158,11 +1286,12 @@ export function SurveyFillForm({
               disabled={
                 !canSubmit ||
                 !sessionEkiciId ||
+                ownSurveyYearMissing ||
                 isSelectedEkiciPassive ||
                 surveyEditLocked ||
                 draftQuestionsToSubmit.length === 0
               }
-              loading={submitMutation.isPending || oturumQuery.isFetching}
+              loading={savePending || oturumQuery.isFetching}
             >
               <FilePen className="h-4 w-4" />
               Cevaplanan soruları taslağa kaydet
@@ -1172,10 +1301,11 @@ export function SurveyFillForm({
               disabled={
                 !canSubmit ||
                 !sessionEkiciId ||
+                ownSurveyYearMissing ||
                 isSelectedEkiciPassive ||
                 surveyEditLocked
               }
-              loading={submitMutation.isPending || oturumQuery.isFetching}
+              loading={savePending || oturumQuery.isFetching}
             >
               <Save className="h-4 w-4" />
               Cevapları Kaydet
@@ -1186,7 +1316,7 @@ export function SurveyFillForm({
       <SurveyFillOptionalConfirmModal
         open={optionalConfirmOpen}
         questions={unansweredOptional}
-        saving={submitMutation.isPending}
+        saving={savePending}
         onClose={() => setOptionalConfirmOpen(false)}
         onSaveAnyway={handleSaveAnyway}
         onGoToQuestion={handleGoToOptionalQuestion}

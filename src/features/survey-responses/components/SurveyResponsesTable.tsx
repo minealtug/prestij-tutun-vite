@@ -2,7 +2,10 @@ import { Fragment, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Pencil } from 'lucide-react'
 import { cn } from '@/lib/utils/cn'
-import { buildSurveyFillDeepLink } from '@/features/survey-fill/utils/survey-fill-navigation'
+import {
+  buildSurveyFillDeepLink,
+  readSonIslemCalendarYear,
+} from '@/features/survey-fill/utils/survey-fill-navigation'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { EmptyState } from '@/components/feedback/EmptyState'
 import { Skeleton } from '@/components/feedback/Skeleton'
@@ -177,6 +180,12 @@ export function SurveyResponsesTable({
                 const isOpen = expandedId === row.id
                 const kategoriAdi = row.baslikAdi?.trim() || 'Genel'
                 const isSelected = Boolean(selectedIds?.has(row.id))
+                const editYear = editOwnAnswers
+                  ? readSonIslemCalendarYear(row.sonIslemTarihi)
+                  : undefined
+                const canOpenEdit =
+                  Boolean(row.baslikId && row.baslikId > 0) &&
+                  (!editOwnAnswers || editYear != null)
 
                 return (
                   <Fragment key={row.id}>
@@ -223,13 +232,18 @@ export function SurveyResponsesTable({
                               variant="ghost"
                               size="sm"
                               className="!h-6 !w-6 shrink-0 !p-0 text-muted hover:text-primary-600"
-                              title="Düzenle"
+                              title={
+                                editOwnAnswers && editYear == null
+                                  ? 'Anket yılı okunamadığı için düzenlenemez'
+                                  : 'Düzenle'
+                              }
                               aria-label={`${getOzetSurveyName(row)} anketini düzenle`}
-                              disabled={!row.baslikId || row.baslikId <= 0}
+                              disabled={!canOpenEdit}
                               onKeyDown={(event) => event.stopPropagation()}
                               onClick={(event) => {
                                 event.stopPropagation()
-                                if (!row.baslikId || row.baslikId <= 0) return
+                                if (!canOpenEdit || !row.baslikId || row.baslikId <= 0) return
+                                if (editOwnAnswers && editYear == null) return
                                 navigate(
                                   buildSurveyFillDeepLink({
                                     baslikId: row.baslikId,
@@ -238,6 +252,7 @@ export function SurveyResponsesTable({
                                     mintikaId: row.mintikaId,
                                     duzenle: true,
                                     kendiCevap: editOwnAnswers,
+                                    ...(editOwnAnswers && editYear != null ? { yil: editYear } : {}),
                                   }),
                                 )
                               }}
