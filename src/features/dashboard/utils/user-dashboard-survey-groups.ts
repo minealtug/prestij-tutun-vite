@@ -6,7 +6,6 @@ import { buildSurveyFillDeepLink } from '@/features/survey-fill/types/recent-sav
 export type SurveyResponseStatus = 'completed' | 'partial' | 'notStarted' | 'empty'
 
 export const PARTIAL_STALE_THRESHOLD_MS = 7 * 24 * 60 * 60 * 1000
-export const CONTINUE_SURVEY_LIST_LIMIT = 3
 
 export function isStalePartialSurvey(
   item: Pick<AnketCevapOzetItem, 'sonIslemTarihi'>,
@@ -21,6 +20,17 @@ export function getDaysSinceSonIslem(iso: string, now = Date.now()): number | nu
   const time = new Date(iso).getTime()
   if (!Number.isFinite(time)) return null
   return Math.floor((now - time) / (1000 * 60 * 60 * 24))
+}
+
+/** Oturum sahibinin bir haftadır güncellenmeyen yarım formları. */
+export function selectOwnStalePartialSurveys(
+  items: AnketCevapOzetItem[],
+  now = Date.now(),
+): AnketCevapOzetItem[] {
+  const partial = items.filter(
+    (item) => getSurveyResponseStatus(item) === 'partial' && isStalePartialSurvey(item, now),
+  )
+  return sortPartialSurveysByPriority(partial)
 }
 
 export function sortPartialSurveysByPriority(items: AnketCevapOzetItem[]): AnketCevapOzetItem[] {

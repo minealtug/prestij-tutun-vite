@@ -6,17 +6,49 @@ import { EmptyState } from '@/components/feedback/EmptyState'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { isAppError } from '@/lib/api/api-error'
 import { useYarimFormUyarisi } from '@/features/survey-responses/hooks/use-survey-responses'
+import type { AnketCevapOzetItem } from '@/features/survey-responses/types/survey-response.types'
+import {
+  getOzetKullaniciAdi,
+  getOzetSurveyName,
+} from '@/features/survey-responses/types/survey-response.types'
 import type { YarimFormUyarisiKayit } from '@/features/survey-responses/types/yarim-form-uyarisi.types'
 import { UnansweredQuestionsWarning } from './UnansweredQuestionsWarning'
-import { formatRelativeSonIslem } from '../utils/user-dashboard-survey-groups'
+import { useStalePartialUnanswered } from '../hooks/use-stale-partial-unanswered'
+import {
+  formatRelativeSonIslem,
+  getDaysSinceSonIslem,
+  selectOwnStalePartialSurveys,
+} from '../utils/user-dashboard-survey-groups'
 
 const LIST_LIMIT = 10
 
-function ekiciAdi(row: YarimFormUyarisiKayit): string {
+interface StalePartialDisplayRow {
+  id: string
+  kullaniciAdi: string
+  ekiciAd: string
+  ekiciSoyad: string
+  anketAdi: string
+  mintikaAdi: string
+  eksikSorular: string[]
+  unansweredCount: number
+  sonIslemTarihi: string
+  beklemeGunu: number | null
+  usesDetail: boolean
+}
+
+interface AdminStalePartialsCardProps {
+  /** Doluysa liste `/api/AnketCevap/kullanici/{id}` özetinden, yalnızca oturum sahibinin kayıtlarından gelir. */
+  ownSurveys?: AnketCevapOzetItem[]
+  ownLoading?: boolean
+  ownError?: unknown
+  onOwnRetry?: () => void
+}
+
+function ekiciAdi(row: Pick<StalePartialDisplayRow, 'ekiciAd' | 'ekiciSoyad'>): string {
   return [row.ekiciAd, row.ekiciSoyad].filter(Boolean).join(' ').trim() || '—'
 }
 
-function matchesSearch(row: YarimFormUyarisiKayit, query: string): boolean {
+function matchesSearch(row: StalePartialDisplayRow, query: string, questions: string[]): boolean {
   const haystack = [
     row.kullaniciAdi,
     row.ekiciAd,
@@ -24,23 +56,87 @@ function matchesSearch(row: YarimFormUyarisiKayit, query: string): boolean {
     ekiciAdi(row),
     row.anketAdi,
     row.mintikaAdi,
-    ...row.eksikSorular,
+    ...questions,
   ]
     .join(' ')
     .toLocaleLowerCase('tr-TR')
   return haystack.includes(query)
 }
 
-export function AdminStalePartialsCard() {
+function toAdminRow(row: YarimFormUyarisiKayit): StalePartialDisplayRow {
+  return {
+    id: row.id,
+    kullaniciAdi: row.kullaniciAdi,
+    ekiciAd: row.ekiciAd,
+    ekiciSoyad: row.ekiciSoyad,
+    anketAdi: row.anketAdi,
+    mintikaAdi: row.mintikaAdi,
+    eksikSorular: row.eksikSorular,
+    unansweredCount: row.yanitlanmayanSoruSayisi,
+    sonIslemTarihi: row.sonIslemTarihi,
+    beklemeGunu: row.beklemeGunu,
+    usesDetail: false,
+  }
+}
+
+function toOwnRow(item: AnketCevapOzetItem): StalePartialDisplayRow {
+  return {
+    id: item.id,
+    kullaniciAdi: getOzetKullaniciAdi(item),
+    ekiciAd: item.ekiciAd,
+    ekiciSoyad: item.ekiciSoyad,
+    anketAdi: getOzetSurveyName(item),
+    mintikaAdi: item.mintikaAdi,
+    eksikSorular: [],
+    unansweredCount: item.yanitlanmayanSoruSayisi,
+    sonIslemTarihi: item.sonIslemTarihi,
+    beklemeGunu: getDaysSinceSonIslem(item.sonIslemTarihi),
+    usesDetail: true,
+  }
+}
+
+export function AdminStalePartialsCard({
+  ownSurveys,
+  ownLoading = false,
+  ownError = null,
+  onOwnRetry,
+}: AdminStalePartialsCardProps = {}) {
   const [showAll, setShowAll] = useState(false)
   const [search, setSearch] = useState('')
-  const uyarisiQuery = useYarimFormUyarisi()
-  const rows = uyarisiQuery.data?.kayitlar ?? []
-  const staleCount = uyarisiQuery.data?.adet ?? 0
+  const isOwnScope = ownSurveys !== undefined
+  const uyarisiQuery = useYarimFormUyarisi(!isOwnScope)
+  const ownStaleSurveys = useMemo(
+    () => (isOwnScope ? selectOwnStalePartialSurveys(ownSurveys) : []),
+    [isOwnScope, ownSurveys],
+  )
+  const unansweredByRow = useStalePartialUnanswered(
+    ownStaleSurveys,
+    isOwnScope && !ownLoading && ownStaleSurveys.length > 0,
+  )
+  const rows = useMemo(
+    () => (isOwnScope ? ownStaleSurveys.map(toOwnRow) : (uyarisiQuery.data?.kayitlar ?? []).map(toAdminRow)),
+    [isOwnScope, ownStaleSurveys, uyarisiQuery.data?.kayitlar],
+  )
+  const staleCount = isOwnScope ? rows.length : (uyarisiQuery.data?.adet ?? 0)
+  const isLoading = isOwnScope ? ownLoading : uyarisiQuery.isLoading
+  const isError = isOwnScope ? Boolean(ownError) : uyarisiQuery.isError
+  const error = isOwnScope ? ownError : uyarisiQuery.error
+  const onRetry = isOwnScope ? onOwnRetry : () => void uyarisiQuery.refetch()
   const searchQuery = search.trim().toLocaleLowerCase('tr-TR')
   const filteredRows = useMemo(
-    () => (searchQuery ? rows.filter((row) => matchesSearch(row, searchQuery)) : rows),
-    [rows, searchQuery],
+    () =>
+      searchQuery
+        ? rows.filter((row) =>
+            matchesSearch(
+              row,
+              searchQuery,
+              row.usesDetail
+                ? (unansweredByRow.get(row.id)?.questions ?? row.eksikSorular)
+                : row.eksikSorular,
+            ),
+          )
+        : rows,
+    [rows, searchQuery, unansweredByRow],
   )
   const hasMore = filteredRows.length > LIST_LIMIT
   const visibleRows = showAll || !hasMore ? filteredRows : filteredRows.slice(0, LIST_LIMIT)
@@ -51,10 +147,14 @@ export function AdminStalePartialsCard() {
     <Card
       className="border-orange-200/80 bg-orange-50/15"
       title="Yarım form uyarısı"
-      description="Bir haftadan uzun süredir güncellenmeyen yarım kayıtlar"
+      description={
+        isOwnScope
+          ? 'Bir haftadan uzun süredir güncellenmeyen yarım kayıtlarınız'
+          : 'Bir haftadan uzun süredir güncellenmeyen yarım kayıtlar'
+      }
       accent
     >
-      {uyarisiQuery.isLoading ? (
+      {isLoading ? (
         <p className="text-sm text-muted">Yarım formlar yükleniyor…</p>
       ) : missingMintika ? (
         <EmptyState
@@ -63,11 +163,11 @@ export function AdminStalePartialsCard() {
           title="Yarım form uyarısı gösterilemedi"
           description="Tanımlı mıntıka bulunamadı."
         />
-      ) : uyarisiQuery.isError ? (
+      ) : isError ? (
         <ErrorState
-          error={uyarisiQuery.error}
+          error={error}
           title="Yarım form uyarısı yüklenemedi"
-          onRetry={() => void uyarisiQuery.refetch()}
+          onRetry={onRetry}
           compact
         />
       ) : rows.length > 0 ? (
@@ -145,8 +245,9 @@ export function AdminStalePartialsCard() {
                     <td>{row.mintikaAdi.trim() || '—'}</td>
                     <td>
                       <UnansweredQuestionsWarning
-                        questions={row.eksikSorular}
-                        unansweredCount={row.yanitlanmayanSoruSayisi}
+                        questions={row.usesDetail ? undefined : row.eksikSorular}
+                        info={row.usesDetail ? unansweredByRow.get(row.id) : undefined}
+                        unansweredCount={row.unansweredCount}
                       />
                     </td>
                     <td>{formatRelativeSonIslem(row.sonIslemTarihi)}</td>

@@ -48,11 +48,12 @@ export function useAnketGirisDurumuSayilariCografi(params: CografiFiltreQueryPar
   })
 }
 
-export function useYarimFormUyarisi() {
+export function useYarimFormUyarisi(enabled = true) {
   return useQuery({
     queryKey: queryKeys.surveyResponses.yarimFormUyarisi,
     queryFn: () => surveyResponsesApi.getYarimFormUyarisi(),
     staleTime: 60_000,
+    enabled,
   })
 }
 

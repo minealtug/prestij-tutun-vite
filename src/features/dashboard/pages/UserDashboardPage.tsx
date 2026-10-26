@@ -18,9 +18,7 @@ import { computeSurveyResponseStats } from '@/features/survey-responses/utils/co
 import { UserSurveyStatusPieChart } from '../components/UserSurveyStatusPieChart'
 import { UserSurveyMetricChartCard } from '../components/UserSurveyMetricChartCard'
 import { AdminStalePartialsCard } from '../components/AdminStalePartialsCard'
-import { UserContinueSurveysCard } from '../components/UserContinueSurveysCard'
 import { UserFilledEkiciCard } from '../components/UserFilledEkiciCard'
-import { UserFormStatusTableCard } from '../components/UserFormStatusTableCard'
 import { enrichSurveysWithEkiciLocations } from '../utils/enrich-survey-location'
 import { groupUserDashboardSurveys } from '../utils/user-dashboard-survey-groups'
 
@@ -176,17 +174,11 @@ export function UserDashboardPage() {
         </div>
       </section>
 
-      <AdminStalePartialsCard />
-
-      <UserContinueSurveysCard
-        partialSurveys={groups.partial}
-        isLoading={responsesQuery.isLoading}
-      />
-
-      <UserFormStatusTableCard
-        completedForms={groups.completed}
-        partialForms={groups.partial}
-        isLoading={responsesQuery.isLoading}
+      <AdminStalePartialsCard
+        ownSurveys={enrichedData}
+        ownLoading={responsesQuery.isLoading}
+        ownError={responsesQuery.isError ? responsesQuery.error : null}
+        onOwnRetry={() => void responsesQuery.refetch()}
       />
     </PageContainer>
   )
