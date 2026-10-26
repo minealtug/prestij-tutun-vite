@@ -14,6 +14,13 @@ export function useEkiciDefinitions() {
   })
 }
 
+export function useEkiciTanimlamaList() {
+  return useQuery({
+    queryKey: queryKeys.ekiciDefinitions.tanimlama,
+    queryFn: () => ekiciDefinitionsApi.getTanimlama(),
+  })
+}
+
 export function useEkiciDurumOptions() {
   return useQuery({
     queryKey: queryKeys.ekiciDefinitions.durumlar,

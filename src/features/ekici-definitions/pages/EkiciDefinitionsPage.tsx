@@ -16,7 +16,7 @@ import { EkiciDefinitionForm } from '../components/EkiciDefinitionForm'
 import { EkiciDefinitionsTable } from '../components/EkiciDefinitionsTable'
 import {
   useCreateEkiciDefinition,
-  useEkiciDefinitions,
+  useEkiciTanimlamaList,
   useUpdateEkiciDefinition,
 } from '../hooks/use-ekici-definitions'
 import type { EkiciDefinitionDto } from '../types/ekici-definition.types'
@@ -112,7 +112,7 @@ function isFormValid(values: ReturnType<typeof createEmptyEkiciFormValues>) {
 
 export function EkiciDefinitionsPage() {
   const { canRead, canEdit, loading: permissionLoading } = useRequirePagePermission()
-  const ekicilerQuery = useEkiciDefinitions()
+  const ekicilerQuery = useEkiciTanimlamaList()
   const createEkici = useCreateEkiciDefinition()
   const updateEkici = useUpdateEkiciDefinition()
   const cografiFiltreQuery = useCografiFiltreOptions()

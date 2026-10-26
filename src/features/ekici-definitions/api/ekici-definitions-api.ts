@@ -27,6 +27,11 @@ export const ekiciDefinitionsApi = {
     return mapEkiciDefinitionsFromApi(raw)
   },
 
+  getTanimlama: async (): Promise<EkiciDefinitionDto[]> => {
+    const raw = await apiClient.get<unknown[]>('/api/Ekici/tanimlama')
+    return mapEkiciDefinitionsFromApi(raw)
+  },
+
   getDurumlar: async (): Promise<{ id: number; adi: string }[]> => {
     const raw = await apiClient.get<unknown[]>('/api/Ekici/durumlar')
     if (!Array.isArray(raw)) return []

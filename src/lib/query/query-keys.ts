@@ -36,6 +36,7 @@ export const queryKeys = {
   },
   ekiciDefinitions: {
     all: ['ekici-definitions'] as const,
+    tanimlama: ['ekici-definitions', 'tanimlama'] as const,
     durumlar: ['ekici-definitions', 'durumlar'] as const,
     mintikamRoot: ['ekici-definitions', 'mintikam'] as const,
     mintikam: (params?: object) =>
