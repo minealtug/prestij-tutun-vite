@@ -14,11 +14,17 @@ describe('mapAnketGirisDurumuSayilari', () => {
       yarimKalanAnketSayisi: 1558,
       girisYokSayisi: 4677,
       toplamEkiciSayisi: 6261,
+      tutunuOlanEkiciSayisi: null,
       menseiEkiciSayisi: null,
       bolgeEkiciSayisi: null,
       mintikaEkiciSayisi: null,
       alimNoktasiEkiciSayisi: null,
       koyEkiciSayisi: null,
+      bugunTamamlanan: null,
+      bugunYarim: null,
+      haftaTamamlanan: null,
+      haftaYarim: null,
+      mintikaDoluluk: null,
     })
   })
 
@@ -44,17 +50,24 @@ describe('mapAnketGirisDurumuSayilari', () => {
         mintikaEkiciSayisi: 25,
         alimNoktasiEkiciSayisi: null,
         koyEkiciSayisi: 0,
+        tutunuOlanEkiciSayisi: 12,
       }),
     ).toEqual({
       tamamlananAnketSayisi: 10,
       yarimKalanAnketSayisi: 4,
       girisYokSayisi: 6,
       toplamEkiciSayisi: 20,
+      tutunuOlanEkiciSayisi: 12,
       menseiEkiciSayisi: null,
       bolgeEkiciSayisi: 80,
       mintikaEkiciSayisi: 25,
       alimNoktasiEkiciSayisi: null,
       koyEkiciSayisi: 0,
+      bugunTamamlanan: null,
+      bugunYarim: null,
+      haftaTamamlanan: null,
+      haftaYarim: null,
+      mintikaDoluluk: null,
     })
   })
 })

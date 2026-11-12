@@ -33,7 +33,7 @@ export function AdminFieldFillSummarySection({
   const [focus, setFocus] = useState<AdminMintikaFillFocus | null>(null)
   const coverageTotals = useMemo(
     () => ({
-      totalEkici: statusCounts?.toplamEkiciSayisi ?? 0,
+      totalEkici: statusCounts?.tutunuOlanEkiciSayisi ?? 0,
       completedEkici: statusCounts?.tamamlananAnketSayisi ?? 0,
       partialEkici: statusCounts?.yarimKalanAnketSayisi ?? 0,
       untouchedEkici: statusCounts?.girisYokSayisi ?? 0,

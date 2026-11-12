@@ -58,7 +58,7 @@ export function buildCografiEkiciFillRows(
     {
       key: smallest.key,
       label: labels[smallest.labelKey] || smallest.fallbackLabel,
-      totalEkici: counts.toplamEkiciSayisi,
+      totalEkici: counts.tutunuOlanEkiciSayisi ?? 0,
       completedEkici: counts.tamamlananAnketSayisi,
       partialEkici: counts.yarimKalanAnketSayisi,
       untouchedEkici: counts.girisYokSayisi,

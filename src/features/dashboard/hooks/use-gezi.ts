@@ -15,3 +15,11 @@ export function useWithTobaccoProducerCount() {
     queryFn: () => geziApi.getWithTobaccoProducerCount(),
   })
 }
+
+export function useTobaccoPeriodEkiciIds() {
+  return useQuery({
+    queryKey: queryKeys.dashboard.geziTutunuOlanEkiciIds,
+    queryFn: () => geziApi.getTobaccoPeriodEkiciIds(),
+    staleTime: 60_000,
+  })
+}

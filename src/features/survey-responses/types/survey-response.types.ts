@@ -50,16 +50,30 @@ export interface AnketCevapOzetItem {
   yanitlanmayanSoruSayisi: number
 }
 
+export interface MintikaDolulukSatiri {
+  mintikaAdi: string
+  toplamEkici: number
+  tamamlanan: number
+  yarimKalan: number
+  girisYok: number
+}
+
 export interface AnketGirisDurumuSayilari {
   tamamlananAnketSayisi: number
   yarimKalanAnketSayisi: number
   girisYokSayisi: number
   toplamEkiciSayisi: number
+  tutunuOlanEkiciSayisi: number | null
   menseiEkiciSayisi: number | null
   bolgeEkiciSayisi: number | null
   mintikaEkiciSayisi: number | null
   alimNoktasiEkiciSayisi: number | null
   koyEkiciSayisi: number | null
+  bugunTamamlanan: number | null
+  bugunYarim: number | null
+  haftaTamamlanan: number | null
+  haftaYarim: number | null
+  mintikaDoluluk: MintikaDolulukSatiri[] | null
 }
 
 export interface AnketCevapDetayDto {

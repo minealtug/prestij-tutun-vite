@@ -30,7 +30,48 @@ import {
   buildCografiEkiciFillRows,
   getCografiFillRowLabels,
 } from '../utils/build-cografi-fill-rows'
-import { computeMintikaEkiciFillRows } from '../utils/compute-ekici-survey-coverage'
+import { computeMintikaEkiciFillRows, type MintikaEkiciFillRow } from '../utils/compute-ekici-survey-coverage'
+import type { AnketGirisDurumuSayilari } from '@/features/survey-responses/types/survey-response.types'
+
+function hasPeriodCounts(
+  counts: AnketGirisDurumuSayilari | undefined,
+): counts is AnketGirisDurumuSayilari {
+  return (
+    counts?.bugunTamamlanan != null &&
+    counts.bugunYarim != null &&
+    counts.haftaTamamlanan != null &&
+    counts.haftaYarim != null
+  )
+}
+
+function summaryFromCounts(counts: AnketGirisDurumuSayilari) {
+  return {
+    completed: counts.tamamlananAnketSayisi,
+    partial: counts.yarimKalanAnketSayisi,
+    today: {
+      completed: counts.bugunTamamlanan ?? 0,
+      partial: counts.bugunYarim ?? 0,
+    },
+    week: {
+      completed: counts.haftaTamamlanan ?? 0,
+      partial: counts.haftaYarim ?? 0,
+    },
+  }
+}
+
+function mintikaRowsFromCounts(
+  counts: AnketGirisDurumuSayilari | undefined,
+): MintikaEkiciFillRow[] | null {
+  if (!counts?.mintikaDoluluk) return null
+  return counts.mintikaDoluluk.map((row) => ({
+    key: row.mintikaAdi.toLocaleLowerCase('tr-TR'),
+    label: row.mintikaAdi,
+    totalEkici: row.toplamEkici,
+    completedEkici: row.tamamlanan,
+    partialEkici: row.yarimKalan,
+    untouchedEkici: row.girisYok,
+  }))
+}
 
 function getGreetingByHour(hour: number) {
   if (hour < 12) return 'Günaydın'
@@ -133,14 +174,18 @@ export function AdminDashboardPage() {
     [ekicilerQuery.data, geoCascade.queryParams],
   )
 
-  const fieldFillSummary = useMemo(
-    () => computeAdminFieldFillSummary(filteredSurveys, now),
-    [filteredSurveys, now],
-  )
-  const mintikaFillRows = useMemo(
-    () => computeMintikaEkiciFillRows(filteredEkiciler, filteredSurveys),
-    [filteredEkiciler, filteredSurveys],
-  )
+  const fieldFillStatusCounts = geoFilterActive
+    ? girisDurumuCografiQuery.data
+    : girisDurumuQuery.data
+  const apiMintikaRows = mintikaRowsFromCounts(girisDurumuQuery.data)
+  const fieldFillSummary = useMemo(() => {
+    if (hasPeriodCounts(fieldFillStatusCounts)) return summaryFromCounts(fieldFillStatusCounts)
+    return computeAdminFieldFillSummary(filteredSurveys, now)
+  }, [fieldFillStatusCounts, filteredSurveys, now])
+  const mintikaFillRows = useMemo(() => {
+    if (apiMintikaRows) return apiMintikaRows
+    return computeMintikaEkiciFillRows(filteredEkiciler, filteredSurveys)
+  }, [apiMintikaRows, filteredEkiciler, filteredSurveys])
   const cografiFillRows = useMemo(
     () =>
       buildCografiEkiciFillRows(
@@ -150,9 +195,6 @@ export function AdminDashboardPage() {
     [cografiFiltreQuery.data, geoCascade.queryParams, girisDurumuCografiQuery.data],
   )
   const fieldFillRows = geoFilterActive ? cografiFillRows : mintikaFillRows
-  const fieldFillStatusCounts = geoFilterActive
-    ? girisDurumuCografiQuery.data
-    : girisDurumuQuery.data
   const fieldFillLoading = geoFilterActive
     ? girisDurumuCografiQuery.isLoading || surveysLoading
     : surveysLoading || girisDurumuQuery.isLoading

@@ -4,7 +4,9 @@ import type { AnketCevapOzetItem } from '@/features/survey-responses/types/surve
 import {
   computeAdminFieldFillSummary,
   computeAdminEkiciActivity,
+  filterEkicilerByIdSet,
   filterSurveysByCografi,
+  filterSurveysByEkiciIdSet,
   startOfLocalWeek,
 } from './admin-dashboard-stats'
 
@@ -63,6 +65,28 @@ function makeEkici(
     ...overrides,
   }
 }
+
+describe('tobacco period filter', () => {
+  const allowed = new Set(['e1'])
+
+  it('keeps only ekiciler in the donem and tobacco set', () => {
+    const ekiciler = [
+      makeEkici({ id: 'E1' }),
+      makeEkici({ id: 'e2' }),
+    ]
+    expect(filterEkicilerByIdSet(ekiciler, allowed).map((ekici) => ekici.id)).toEqual(['E1'])
+    expect(filterEkicilerByIdSet(ekiciler, undefined)).toEqual([])
+  })
+
+  it('keeps only surveys of those ekiciler', () => {
+    const surveys = [
+      makeSurvey({ id: '1', ekiciId: 'E1' }),
+      makeSurvey({ id: '2', ekiciId: 'e2' }),
+    ]
+    expect(filterSurveysByEkiciIdSet(surveys, allowed).map((survey) => survey.id)).toEqual(['1'])
+    expect(filterSurveysByEkiciIdSet(surveys, undefined)).toEqual([])
+  })
+})
 
 describe('admin-dashboard-stats', () => {
   it('computes today/week field fill summary', () => {

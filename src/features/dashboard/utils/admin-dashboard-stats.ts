@@ -66,6 +66,28 @@ export function matchesEkiciCografiFiltre(
   return true
 }
 
+function ekiciIdKey(value: string | null | undefined): string {
+  return value?.trim().toLowerCase() ?? ''
+}
+
+/** Dönem 3 ve tarlada tütünü evet kümesine girmeyen ekicileri çıkarır. */
+export function filterEkicilerByIdSet(
+  ekiciler: EkiciDefinitionDto[],
+  ekiciIds: ReadonlySet<string> | undefined,
+): EkiciDefinitionDto[] {
+  if (!ekiciIds) return []
+  return ekiciler.filter((ekici) => ekiciIds.has(ekiciIdKey(ekici.id)))
+}
+
+/** Dönem 3 ve tarlada tütünü evet kümesine girmeyen anketleri çıkarır. */
+export function filterSurveysByEkiciIdSet(
+  surveys: AnketCevapOzetItem[],
+  ekiciIds: ReadonlySet<string> | undefined,
+): AnketCevapOzetItem[] {
+  if (!ekiciIds) return []
+  return surveys.filter((survey) => ekiciIds.has(ekiciIdKey(survey.ekiciId)))
+}
+
 export function filterEkicilerByCografi(
   ekiciler: EkiciDefinitionDto[],
   params: CografiFiltreQueryParams,

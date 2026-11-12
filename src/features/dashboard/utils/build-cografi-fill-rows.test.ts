@@ -7,11 +7,17 @@ const COUNTS: AnketGirisDurumuSayilari = {
   yarimKalanAnketSayisi: 4,
   girisYokSayisi: 6,
   toplamEkiciSayisi: 20,
+  tutunuOlanEkiciSayisi: 16,
   menseiEkiciSayisi: null,
   bolgeEkiciSayisi: 80,
   mintikaEkiciSayisi: 25,
   alimNoktasiEkiciSayisi: null,
   koyEkiciSayisi: 0,
+  bugunTamamlanan: null,
+  bugunYarim: null,
+  haftaTamamlanan: null,
+  haftaYarim: null,
+  mintikaDoluluk: null,
 }
 
 describe('buildCografiEkiciFillRows', () => {
@@ -26,7 +32,7 @@ describe('buildCografiEkiciFillRows', () => {
       {
         key: 'koy',
         label: 'Örnek',
-        totalEkici: 20,
+        totalEkici: 16,
         completedEkici: 10,
         partialEkici: 4,
         untouchedEkici: 6,
@@ -44,7 +50,7 @@ describe('buildCografiEkiciFillRows', () => {
       {
         key: 'mintika',
         label: 'Akhisar',
-        totalEkici: 20,
+        totalEkici: 16,
         completedEkici: 10,
         partialEkici: 4,
         untouchedEkici: 6,

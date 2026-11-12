@@ -7,6 +7,7 @@ export const queryKeys = {
     activity: ['dashboard', 'activity'] as const,
     geziTutunuOlmayan: ['dashboard', 'gezi', 'tutunu-olmayan'] as const,
     geziTutunuOlan: ['dashboard', 'gezi', 'tutunu-olan'] as const,
+    geziTutunuOlanEkiciIds: ['dashboard', 'gezi', 'tutunu-olan-ekici-ids'] as const,
   },
   users: {
     all: (params?: object) => ['users', params ?? {}] as const,

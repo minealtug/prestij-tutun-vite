@@ -7,7 +7,18 @@ function asList(raw: unknown): unknown[] {
   if (Array.isArray(raw)) return raw
   const row = asRecord(raw)
   if (!row) return []
-  for (const key of ['items', 'Items', 'geziler', 'Geziler', 'data', 'Data']) {
+  for (const key of [
+    'items',
+    'Items',
+    'geziler',
+    'Geziler',
+    'ekiciIds',
+    'EkiciIds',
+    'ids',
+    'Ids',
+    'data',
+    'Data',
+  ]) {
     if (Array.isArray(row[key])) return row[key]
   }
   return []
@@ -21,6 +32,23 @@ function readId(row: Record<string, unknown>, ...keys: string[]): string {
     if (text) return text
   }
   return ''
+}
+
+/** `/api/Gezi/tutunu-olan-ekici-ids` yanıtındaki ekici id'lerini okur. */
+export function parseEkiciIdList(raw: unknown): string[] {
+  const ids = new Set<string>()
+  for (const item of asList(raw)) {
+    if (typeof item === 'string' || typeof item === 'number') {
+      const text = String(item).trim().toLowerCase()
+      if (text) ids.add(text)
+      continue
+    }
+    const row = asRecord(item)
+    if (!row) continue
+    const key = readId(row, 'ekiciId', 'EkiciId', 'id', 'Id').toLowerCase()
+    if (key) ids.add(key)
+  }
+  return [...ids]
 }
 
 /** `/api/Gezi/tutunu-olan-uretici-sayisi` gibi sayı yanıtlarını okur. */
