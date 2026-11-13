@@ -125,10 +125,15 @@ export function computeMintikaEkiciFillRows(
   for (const ekici of ekiciler) {
     const bucket = getBucket(mintikaLabel(ekici.mintikaAdi))
     bucket.totalEkici += 1
-    const status = classifyEkiciFillStatus(surveysByEkici.get(normalizeEkiciId(ekici.id)) ?? [])
-    if (status === 'completed') bucket.completedEkici += 1
-    else if (status === 'partial') bucket.partialEkici += 1
-    else bucket.untouchedEkici += 1
+    const ekiciSurveys = surveysByEkici.get(normalizeEkiciId(ekici.id)) ?? []
+    const status = classifyEkiciFillStatus(ekiciSurveys)
+    if (status === 'partial') bucket.partialEkici += 1
+    else if (status !== 'completed') bucket.untouchedEkici += 1
+
+    // Özet kartıyla aynı kural: cevapsız sorusu kalmayan her form, ekicinin diğer formlarından bağımsız.
+    for (const survey of ekiciSurveys) {
+      if (survey.yanitlanmayanSoruSayisi === 0) bucket.completedEkici += 1
+    }
   }
 
   return [...buckets.values()].sort((a, b) => a.label.localeCompare(b.label, 'tr-TR'))

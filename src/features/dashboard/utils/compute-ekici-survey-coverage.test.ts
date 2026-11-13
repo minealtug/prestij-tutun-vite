@@ -135,7 +135,7 @@ describe('computeMintikaEkiciFillRows', () => {
         key: 'tavas',
         label: 'TAVAS',
         totalEkici: 2,
-        completedEkici: 0,
+        completedEkici: 1,
         partialEkici: 1,
         untouchedEkici: 1,
       },
