@@ -123,7 +123,8 @@ function bireyPair(
 }
 
 /**
- * Hedef şablon sütunları (Sözleşme Kg / Dönüm Excel’de yok).
+ * Hedef şablon sütunları.
+ * Sözleşme Kg ve Dönüm, Ekici Yaş Aralığı’ndan hemen sonra sabit ekici alanlarıdır.
  * Kaynak eşleştirme soru metni / bağlı üst soru / seçenek adı ile yapılır; sütun indeksine göre kopyalanmaz.
  */
 const EXCEL_COLUMN_DEFS: AnketCevapExcelColumn[] = [
@@ -142,6 +143,8 @@ const EXCEL_COLUMN_DEFS: AnketCevapExcelColumn[] = [
     row1Value: 0,
     dataStyle: 'white',
   }),
+  fixed('L', 'Sözleşme Kg', 'sozlesmeKg', { valueKind: 'number' }),
+  fixed('M', 'Dönüm', 'donum', { valueKind: 'number' }),
 
   q('N', 'Üretimi yapan? (Kontrat Sahibi/Yetiştirici) ', 'Üretimi yapan', {
     row1Kind: 'int',

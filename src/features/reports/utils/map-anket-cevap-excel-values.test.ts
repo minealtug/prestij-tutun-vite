@@ -59,9 +59,9 @@ function col(letter: string) {
 }
 
 describe('ANKET_CEVAPLARI_EXCEL_COLUMNS', () => {
-  it('omits Sözleşme Kg / Dönüm and keeps A–K producer headers', () => {
-    expect(ANKET_CEVAPLARI_EXCEL_COLUMNS).toHaveLength(99)
-    expect(ANKET_CEVAPLARI_EXCEL_COLUMNS.slice(0, 11).map((item) => item.title)).toEqual([
+  it('keeps producer headers and places Sözleşme Kg / Dönüm after Ekici Yaş Aralığı', () => {
+    expect(ANKET_CEVAPLARI_EXCEL_COLUMNS).toHaveLength(101)
+    expect(ANKET_CEVAPLARI_EXCEL_COLUMNS.slice(0, 13).map((item) => item.title)).toEqual([
       'Anket Adı',
       'Menşei',
       'Mıntıka',
@@ -73,12 +73,14 @@ describe('ANKET_CEVAPLARI_EXCEL_COLUMNS', () => {
       'Doğum Tarihi',
       'Cinsiyet',
       'Ekici Yaş Aralığı',
+      'Sözleşme Kg',
+      'Dönüm',
     ])
-    expect(ANKET_CEVAPLARI_EXCEL_COLUMNS.some((item) => item.title === 'Sözleşme Kg')).toBe(false)
-    expect(ANKET_CEVAPLARI_EXCEL_COLUMNS.some((item) => item.title === 'Dönüm')).toBe(false)
     expect(col('J').source).toMatchObject({ type: 'fixed', key: 'cinsiyet' })
-    expect(colByTitle('Anlaşma Şekli (Genel Durum)').letter).toBe('AJ')
-    expect(colByTitle('Gübreyi belirleme şekli?').letter).toBe('BG')
+    expect(col('L').source).toMatchObject({ type: 'fixed', key: 'sozlesmeKg' })
+    expect(col('M').source).toMatchObject({ type: 'fixed', key: 'donum' })
+    expect(colByTitle('Anlaşma Şekli (Genel Durum)').letter).toBe('AL')
+    expect(colByTitle('Gübreyi belirleme şekli?').letter).toBe('BI')
   })
 })
 
@@ -97,7 +99,7 @@ function colByTitle(title: string) {
 }
 
 describe('resolveAnketCevapExcelCell', () => {
-  it('writes alım noktası, köy, TC, ad and soyad and drops kg/dönüm columns', () => {
+  it('writes alım noktası, köy, TC, ad, soyad, sözleşme kg and dönüm', () => {
     const record = row([])
     expect(resolveAnketCevapExcelCell(col('D'), record, [])).toBe('AKHİSAR')
     expect(resolveAnketCevapExcelCell(col('E'), record, [])).toBe('HAMİTKÖY')
@@ -106,6 +108,8 @@ describe('resolveAnketCevapExcelCell', () => {
     expect(resolveAnketCevapExcelCell(col('H'), record, [])).toBe('TURAN')
     expect(resolveAnketCevapExcelCell(col('J'), record, [])).toBe('Erkek')
     expect(resolveAnketCevapExcelCell(col('K'), record, [])).toBe('18-30 Yaş Ekici')
+    expect(resolveAnketCevapExcelCell(col('L'), record, [])).toBe(500)
+    expect(resolveAnketCevapExcelCell(col('M'), record, [])).toBe(6)
   })
 
   it('uses the active tarla-ownership branch and leaves the other empty', () => {
