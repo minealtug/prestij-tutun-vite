@@ -124,7 +124,7 @@ function bireyPair(
 
 /**
  * Hedef şablon sütunları.
- * Sözleşme Kg ve Dönüm, Ekici Yaş Aralığı’ndan hemen sonra sabit ekici alanlarıdır.
+ * Sözleşme Kg ve Dönüm, Cinsiyet’ten hemen sonra gelir. Ardından Ekici Yaş Aralığı ve soru sütunları gelir.
  * Kaynak eşleştirme soru metni / bağlı üst soru / seçenek adı ile yapılır; sütun indeksine göre kopyalanmaz.
  */
 const EXCEL_COLUMN_DEFS: AnketCevapExcelColumn[] = [
@@ -138,13 +138,13 @@ const EXCEL_COLUMN_DEFS: AnketCevapExcelColumn[] = [
   fixed('H', 'Soyadı', 'soyadi'),
   fixed('I', 'Doğum Tarihi', 'dogumTarihi', { valueKind: 'dateExcel', dataStyle: 'date' }),
   fixed('J', 'Cinsiyet', 'cinsiyet'),
-  fixed('K', 'Ekici Yaş Aralığı', 'ekiciYasAraligi', {
+  fixed('K', 'Sözleşme Kg', 'sozlesmeKg', { valueKind: 'number' }),
+  fixed('L', 'Dönüm', 'donum', { valueKind: 'number' }),
+  fixed('M', 'Ekici Yaş Aralığı', 'ekiciYasAraligi', {
     row1Kind: 'int',
     row1Value: 0,
     dataStyle: 'white',
   }),
-  fixed('L', 'Sözleşme Kg', 'sozlesmeKg', { valueKind: 'number' }),
-  fixed('M', 'Dönüm', 'donum', { valueKind: 'number' }),
 
   q('N', 'Üretimi yapan? (Kontrat Sahibi/Yetiştirici) ', 'Üretimi yapan', {
     row1Kind: 'int',

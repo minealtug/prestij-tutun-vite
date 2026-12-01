@@ -39,9 +39,9 @@ describe('buildAnketCevapExcelSheetColumns', () => {
       'Soyadı',
       'Doğum Tarihi',
       'Cinsiyet',
-      'Ekici Yaş Aralığı',
       'Sözleşme Kg',
       'Dönüm',
+      'Ekici Yaş Aralığı',
     ])
 
     const questions = columns.slice(ANKET_CEVAPLARI_EXCEL_FIXED_COLUMN_COUNT)

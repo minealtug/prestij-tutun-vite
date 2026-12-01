@@ -9,7 +9,7 @@ import {
 import { resolveAnketCevapSoruColumns } from './anket-cevap-soru-headers'
 import { getVisibleSoruKolonlari } from './visible-soru-kolonlari'
 
-/** Anket Adı … Ekici Yaş Aralığı, Sözleşme Kg, Dönüm. Soru sütunları bu bloktan sonra gelir. */
+/** Anket Adı … Cinsiyet, Sözleşme Kg, Dönüm, Ekici Yaş Aralığı. Soru sütunları bu bloktan sonra gelir. */
 export const ANKET_CEVAPLARI_EXCEL_FIXED_COLUMN_COUNT = 13
 
 export interface AnketCevapExcelSheetColumn {

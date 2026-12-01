@@ -59,7 +59,7 @@ function col(letter: string) {
 }
 
 describe('ANKET_CEVAPLARI_EXCEL_COLUMNS', () => {
-  it('keeps producer headers and places Sözleşme Kg / Dönüm after Ekici Yaş Aralığı', () => {
+  it('places Sözleşme Kg and Dönüm after Cinsiyet, then Ekici Yaş Aralığı', () => {
     expect(ANKET_CEVAPLARI_EXCEL_COLUMNS).toHaveLength(101)
     expect(ANKET_CEVAPLARI_EXCEL_COLUMNS.slice(0, 13).map((item) => item.title)).toEqual([
       'Anket Adı',
@@ -72,13 +72,14 @@ describe('ANKET_CEVAPLARI_EXCEL_COLUMNS', () => {
       'Soyadı',
       'Doğum Tarihi',
       'Cinsiyet',
-      'Ekici Yaş Aralığı',
       'Sözleşme Kg',
       'Dönüm',
+      'Ekici Yaş Aralığı',
     ])
     expect(col('J').source).toMatchObject({ type: 'fixed', key: 'cinsiyet' })
-    expect(col('L').source).toMatchObject({ type: 'fixed', key: 'sozlesmeKg' })
-    expect(col('M').source).toMatchObject({ type: 'fixed', key: 'donum' })
+    expect(col('K').source).toMatchObject({ type: 'fixed', key: 'sozlesmeKg' })
+    expect(col('L').source).toMatchObject({ type: 'fixed', key: 'donum' })
+    expect(col('M').source).toMatchObject({ type: 'fixed', key: 'ekiciYasAraligi' })
     expect(colByTitle('Anlaşma Şekli (Genel Durum)').letter).toBe('AL')
     expect(colByTitle('Gübreyi belirleme şekli?').letter).toBe('BI')
   })
@@ -107,9 +108,9 @@ describe('resolveAnketCevapExcelCell', () => {
     expect(resolveAnketCevapExcelCell(col('G'), record, [])).toBe('MEHMET ALİ')
     expect(resolveAnketCevapExcelCell(col('H'), record, [])).toBe('TURAN')
     expect(resolveAnketCevapExcelCell(col('J'), record, [])).toBe('Erkek')
-    expect(resolveAnketCevapExcelCell(col('K'), record, [])).toBe('18-30 Yaş Ekici')
-    expect(resolveAnketCevapExcelCell(col('L'), record, [])).toBe(500)
-    expect(resolveAnketCevapExcelCell(col('M'), record, [])).toBe(6)
+    expect(resolveAnketCevapExcelCell(col('K'), record, [])).toBe(500)
+    expect(resolveAnketCevapExcelCell(col('L'), record, [])).toBe(6)
+    expect(resolveAnketCevapExcelCell(col('M'), record, [])).toBe('18-30 Yaş Ekici')
   })
 
   it('uses the active tarla-ownership branch and leaves the other empty', () => {
